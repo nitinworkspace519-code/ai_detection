@@ -1,0 +1,810 @@
+{% extends 'detection/base.html' %}
+{% load static %}
+
+{% block title %}Upload - AI Detection System{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Upload Container */
+    .upload-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+    
+    /* Media Type Selector */
+    .media-type-selector {
+        display: flex;
+        justify-content: center;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .media-type-option {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        background: var(--card-bg);
+        padding: 1rem 2rem;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .media-type-option:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateY(-2px);
+    }
+    
+    .media-type-option.selected {
+        background: rgba(102, 126, 234, 0.2);
+        border-color: #667eea;
+        box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+    }
+    
+    .media-type-option input {
+        display: none;
+    }
+    
+    .media-type-option i {
+        font-size: 1.5rem;
+    }
+    
+    .media-type-option span {
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+    
+    /* Drop Zone */
+    .drop-zone {
+        border: 3px dashed var(--card-border);
+        border-radius: 24px;
+        padding: 4rem 2rem;
+        text-align: center;
+        transition: all 0.4s ease;
+        position: relative;
+        overflow: hidden;
+        background: var(--card-bg);
+    }
+    
+    .drop-zone::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .drop-zone:hover::before,
+    .drop-zone.drag-over::before {
+        opacity: 1;
+    }
+    
+    .drop-zone:hover {
+        border-color: rgba(102, 126, 234, 0.5);
+    }
+    
+    .drop-zone.drag-over {
+        border-color: #667eea;
+        background: rgba(102, 126, 234, 0.1);
+        box-shadow: 0 0 40px rgba(102, 126, 234, 0.2);
+        transform: scale(1.02);
+    }
+    
+    .drop-zone.has-file {
+        border-color: #38ef7d;
+        border-style: solid;
+    }
+    
+    .drop-zone-icon {
+        font-size: 5rem;
+        color: rgba(255, 255, 255, 0.3);
+        margin-bottom: 1.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .drop-zone:hover .drop-zone-icon,
+    .drop-zone.drag-over .drop-zone-icon {
+        color: #667eea;
+        transform: scale(1.1);
+    }
+    
+    .drop-zone-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    
+    .drop-zone-subtitle {
+        color: var(--text-secondary);
+        font-size: 1.1rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .browse-btn {
+        background: var(--primary-gradient);
+        border: none;
+        color: white;
+        font-weight: 600;
+        padding: 1rem 3rem;
+        border-radius: 50px;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    .browse-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+    }
+    
+    .file-input {
+        display: none;
+    }
+    
+    /* File Preview */
+    .file-preview {
+        display: none;
+        margin-top: 2rem;
+        padding: 1.5rem;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 16px;
+        text-align: left;
+    }
+    
+    .file-preview.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .file-preview-inner {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+    }
+    
+    .file-thumbnail {
+        width: 100px;
+        height: 100px;
+        border-radius: 12px;
+        object-fit: cover;
+        background: var(--card-bg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    
+    .file-thumbnail img,
+    .file-thumbnail video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .file-thumbnail i {
+        font-size: 3rem;
+        color: var(--text-muted);
+    }
+    
+    .file-info {
+        flex: 1;
+    }
+    
+    .file-name {
+        font-weight: 600;
+        font-size: 1.1rem;
+        margin-bottom: 0.5rem;
+        word-break: break-all;
+    }
+    
+    .file-meta {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+    
+    .file-remove {
+        background: transparent;
+        border: 2px solid rgba(244, 92, 67, 0.5);
+        color: #f45c43;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .file-remove:hover {
+        background: rgba(244, 92, 67, 0.2);
+        border-color: #f45c43;
+    }
+    
+    /* Progress Bar */
+    .upload-progress {
+        display: none;
+        margin-top: 1.5rem;
+    }
+    
+    .upload-progress.active {
+        display: block;
+    }
+    
+    .progress {
+        height: 12px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    
+    .progress-bar {
+        background: var(--primary-gradient);
+        border-radius: 10px;
+        transition: width 0.3s ease;
+    }
+    
+    .progress-text {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+    }
+    
+    /* Submit Button */
+    .submit-section {
+        margin-top: 2rem;
+        text-align: center;
+    }
+    
+    .detect-btn {
+        background: var(--success-gradient);
+        border: none;
+        color: white;
+        font-weight: 700;
+        padding: 1.25rem 4rem;
+        border-radius: 50px;
+        font-size: 1.3rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 20px rgba(17, 153, 142, 0.4);
+        letter-spacing: 1px;
+        min-width: 250px;
+    }
+    
+    .detect-btn:hover:not(:disabled) {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(17, 153, 142, 0.5);
+    }
+    
+    .detect-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    .detect-btn i {
+        margin-right: 0.5rem;
+    }
+    
+    /* Supported Formats */
+    .supported-formats {
+        margin-top: 2rem;
+        padding: 1.5rem;
+        background: var(--card-bg);
+        border-radius: 16px;
+        border: 1px solid var(--card-border);
+    }
+    
+    .formats-title {
+        font-weight: 600;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .formats-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    
+    .format-tag {
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+    
+    /* Features List */
+    .features-section {
+        margin-top: 3rem;
+    }
+    
+    .feature-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        height: 100%;
+        transition: all 0.3s ease;
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-5px);
+        border-color: rgba(102, 126, 234, 0.3);
+    }
+    
+    .feature-icon {
+        width: 60px;
+        height: 60px;
+        background: var(--primary-gradient);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 1.5rem;
+    }
+    
+    .feature-title {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    
+    .feature-desc {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .media-type-selector {
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .media-type-option {
+            width: 100%;
+            max-width: 300px;
+            justify-content: center;
+        }
+        
+        .drop-zone {
+            padding: 3rem 1.5rem;
+        }
+        
+        .drop-zone-title {
+            font-size: 1.4rem;
+        }
+        
+        .file-preview-inner {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .detect-btn {
+            width: 100%;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <!-- Page Header -->
+    <div class="text-center mb-5">
+        <h1 class="page-title animate__animated animate__fadeInDown">
+            <i class="bi bi-cloud-upload me-2"></i>Upload & Detect
+        </h1>
+        <p class="page-subtitle animate__animated animate__fadeInUp">
+            Upload an image or video to analyze for AI-generated content
+        </p>
+    </div>
+    
+    <!-- Upload Form -->
+    <form id="uploadForm" method="POST" enctype="multipart/form-data" action="{% url 'detection:api_upload' %}">
+        {% csrf_token %}
+        
+        <!-- Media Type Selector -->
+        <div class="media-type-selector animate__animated animate__fadeIn">
+            <label class="media-type-option selected" id="imageOption">
+                <input type="radio" name="mediaType" value="image" checked>
+                <i class="bi bi-image text-gradient"></i>
+                <span>Image</span>
+            </label>
+            <label class="media-type-option" id="videoOption">
+                <input type="radio" name="mediaType" value="video">
+                <i class="bi bi-camera-video text-gradient"></i>
+                <span>Video</span>
+            </label>
+        </div>
+        
+        <!-- Drop Zone -->
+        <div class="glass-card animate__animated animate__fadeInUp">
+            <div class="drop-zone" id="dropZone">
+                <div class="drop-zone-icon">
+                    <i class="bi bi-cloud-arrow-up"></i>
+                </div>
+                <h2 class="drop-zone-title">Drag & Drop Your File Here</h2>
+                <p class="drop-zone-subtitle">
+                    or click the button below to browse files from your device
+                </p>
+                <button type="button" class="browse-btn" id="browseBtn">
+                    <i class="bi bi-folder2-open me-2"></i>Browse Files
+                </button>
+                <input type="file" name="file" id="fileInput" class="file-input" 
+                       accept="image/*,video/*">
+                
+                <!-- File Preview -->
+                <div class="file-preview" id="filePreview">
+                    <div class="file-preview-inner">
+                        <div class="file-thumbnail" id="fileThumbnail">
+                            <i class="bi bi-file-earmark"></i>
+                        </div>
+                        <div class="file-info">
+                            <div class="file-name" id="fileName">No file selected</div>
+                            <div class="file-meta" id="fileMeta">-</div>
+                        </div>
+                        <button type="button" class="file-remove" id="removeFile">
+                            <i class="bi bi-trash me-1"></i>Remove
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Upload Progress -->
+                <div class="upload-progress" id="uploadProgress">
+                    <div class="progress">
+                        <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span id="progressPercent">0%</span>
+                        <span id="progressStatus">Uploading...</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Supported Formats -->
+            <div class="supported-formats">
+                <div class="formats-title">
+                    <i class="bi bi-info-circle text-gradient"></i>
+                    Supported Formats
+                </div>
+                <div class="formats-list">
+                    <span class="format-tag">JPG</span>
+                    <span class="format-tag">JPEG</span>
+                    <span class="format-tag">PNG</span>
+                    <span class="format-tag">GIF</span>
+                    <span class="format-tag">WebP</span>
+                    <span class="format-tag">BMP</span>
+                    <span class="format-tag">MP4</span>
+                    <span class="format-tag">AVI</span>
+                    <span class="format-tag">MOV</span>
+                    <span class="format-tag">MKV</span>
+                    <span class="format-tag">WebM</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Submit Button -->
+        <div class="submit-section animate__animated animate__fadeInUp">
+            <button type="submit" class="detect-btn" id="detectBtn" disabled>
+                <i class="bi bi-search"></i>Analyze Content
+            </button>
+        </div>
+    </form>
+    
+    <!-- Features Section -->
+    <div class="features-section animate__animated animate__fadeInUp">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="bi bi-cpu"></i>
+                    </div>
+                    <h5 class="feature-title">Deep Learning</h5>
+                    <p class="feature-desc">
+                        Advanced neural networks trained on millions of images
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="bi bi-fingerprint"></i>
+                    </div>
+                    <h5 class="feature-title">Forensic Analysis</h5>
+                    <p class="feature-desc">
+                        Multiple forensic techniques including ELA, noise analysis
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="bi bi-lightning"></i>
+                    </div>
+                    <h5 class="feature-title">Fast Results</h5>
+                    <p class="feature-desc">
+                        Get comprehensive analysis results in seconds
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // DOM Elements
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const browseBtn = document.getElementById('browseBtn');
+    const detectBtn = document.getElementById('detectBtn');
+    const filePreview = document.getElementById('filePreview');
+    const fileName = document.getElementById('fileName');
+    const fileMeta = document.getElementById('fileMeta');
+    const fileThumbnail = document.getElementById('fileThumbnail');
+    const removeFile = document.getElementById('removeFile');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const progressBar = document.getElementById('progressBar');
+    const progressPercent = document.getElementById('progressPercent');
+    const progressStatus = document.getElementById('progressStatus');
+    const uploadForm = document.getElementById('uploadForm');
+    const imageOption = document.getElementById('imageOption');
+    const videoOption = document.getElementById('videoOption');
+    
+    let selectedFile = null;
+    
+    // Media type selection
+    imageOption.addEventListener('click', function() {
+        imageOption.classList.add('selected');
+        videoOption.classList.remove('selected');
+        fileInput.accept = 'image/*';
+    });
+    
+    videoOption.addEventListener('click', function() {
+        videoOption.classList.add('selected');
+        imageOption.classList.remove('selected');
+        fileInput.accept = 'video/*';
+    });
+    
+    // Browse button click
+    browseBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        fileInput.click();
+    });
+    
+    // File input change
+    fileInput.addEventListener('change', function(e) {
+        if (e.target.files.length > 0) {
+            handleFile(e.target.files[0]);
+        }
+    });
+    
+    // Drag and drop events
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, preventDefaults, false);
+    });
+    
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, function() {
+            dropZone.classList.add('drag-over');
+        });
+    });
+    
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, function() {
+            dropZone.classList.remove('drag-over');
+        });
+    });
+    
+    dropZone.addEventListener('drop', function(e) {
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            handleFile(files[0]);
+        }
+    });
+    
+    // Handle file selection
+    function handleFile(file) {
+        // Validate file type
+        const isImage = file.type.startsWith('image/');
+        const isVideo = file.type.startsWith('video/');
+        
+        if (!isImage && !isVideo) {
+            showToast('Please select an image or video file', 'error');
+            return;
+        }
+        
+        // Validate file size (500MB max)
+        const maxSize = 500 * 1024 * 1024;
+        if (file.size > maxSize) {
+            showToast('File size exceeds 500MB limit', 'error');
+            return;
+        }
+        
+        selectedFile = file;
+        
+        // Update media type selection
+        if (isImage) {
+            imageOption.classList.add('selected');
+            videoOption.classList.remove('selected');
+        } else {
+            videoOption.classList.add('selected');
+            imageOption.classList.remove('selected');
+        }
+        
+        // Update file preview
+        fileName.textContent = file.name;
+        fileMeta.textContent = `${formatFileSize(file.size)} • ${file.type}`;
+        
+        // Generate thumbnail
+        if (isImage) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                fileThumbnail.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+            };
+            reader.readAsDataURL(file);
+        } else if (isVideo) {
+            const video = document.createElement('video');
+            video.preload = 'metadata';
+            video.onloadedmetadata = function() {
+                // Seek to first frame
+                video.currentTime = 1;
+            };
+            video.onseeked = function() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 100;
+                canvas.height = 100;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                fileThumbnail.innerHTML = `<img src="${canvas.toDataURL()}" alt="Preview">`;
+            };
+            video.src = URL.createObjectURL(file);
+        }
+        
+        // Show preview
+        dropZone.classList.add('has-file');
+        filePreview.classList.add('active');
+        detectBtn.disabled = false;
+        
+        showToast('File selected successfully!', 'success');
+    }
+    
+    // Remove file
+    removeFile.addEventListener('click', function() {
+        selectedFile = null;
+        fileInput.value = '';
+        fileName.textContent = 'No file selected';
+        fileMeta.textContent = '-';
+        fileThumbnail.innerHTML = '<i class="bi bi-file-earmark"></i>';
+        dropZone.classList.remove('has-file');
+        filePreview.classList.remove('active');
+        detectBtn.disabled = true;
+    });
+    
+    // Form submission
+    uploadForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        if (!selectedFile) {
+            showToast('Please select a file first', 'error');
+            return;
+        }
+        
+        // Show progress
+        uploadProgress.classList.add('active');
+        detectBtn.disabled = true;
+        detectBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Processing...';
+        
+        // Create form data
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('mediaType', selectedFile.type.startsWith('image/') ? 'image' : 'video');
+        
+        try {
+            // Upload file
+            const uploadResponse = await uploadWithProgress(formData);
+            
+            if (uploadResponse.success) {
+                progressStatus.textContent = 'Analyzing...';
+                progressBar.style.width = '100%';
+                progressPercent.textContent = '100%';
+                
+                // Redirect to results page
+                showToast('Analysis complete! Redirecting...', 'success');
+                
+                setTimeout(() => {
+                    window.location.href = uploadResponse.redirect_url || 
+                        `/results/${uploadResponse.file_id}/`;
+                }, 1000);
+            } else {
+                throw new Error(uploadResponse.error || 'Upload failed');
+            }
+        } catch (error) {
+            console.error('Upload error:', error);
+            showToast(error.message || 'An error occurred during upload', 'error');
+            
+            // Reset form
+            uploadProgress.classList.remove('active');
+            detectBtn.disabled = false;
+            detectBtn.innerHTML = '<i class="bi bi-search me-2"></i>Analyze Content';
+            progressBar.style.width = '0%';
+            progressPercent.textContent = '0%';
+        }
+    });
+    
+    // Upload with progress tracking
+    function uploadWithProgress(formData) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            
+            xhr.upload.addEventListener('progress', function(e) {
+                if (e.lengthComputable) {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    progressBar.style.width = percent + '%';
+                    progressPercent.textContent = percent + '%';
+                    
+                    if (percent < 100) {
+                        progressStatus.textContent = `Uploading... ${formatFileSize(e.loaded)} / ${formatFileSize(e.total)}`;
+                    } else {
+                        progressStatus.textContent = 'Processing...';
+                    }
+                }
+            });
+            
+            xhr.addEventListener('load', function() {
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        resolve(response);
+                    } else {
+                        reject(new Error(response.error || 'Upload failed'));
+                    }
+                } catch (e) {
+                    reject(new Error('Invalid server response'));
+                }
+            });
+            
+            xhr.addEventListener('error', function() {
+                reject(new Error('Network error occurred'));
+            });
+            
+            xhr.addEventListener('abort', function() {
+                reject(new Error('Upload cancelled'));
+            });
+            
+            xhr.open('POST', uploadForm.action);
+            xhr.setRequestHeader('X-CSRFToken', csrfToken);
+            xhr.send(formData);
+        });
+    }
+});
+</script>
+{% endblock %}

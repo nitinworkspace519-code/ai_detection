@@ -1,0 +1,733 @@
+{% extends 'detection/base.html' %}
+{% load static %}
+
+{% block title %}Analysis History - AI Detection System{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* History Container */
+    .history-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    /* Stats Overview */
+    .stats-row {
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        height: 100%;
+        transition: all 0.3s ease;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        border-color: rgba(102, 126, 234, 0.3);
+    }
+    
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 1.5rem;
+    }
+    
+    .stat-icon.primary { background: rgba(102, 126, 234, 0.2); color: #667eea; }
+    .stat-icon.success { background: rgba(56, 239, 125, 0.2); color: #38ef7d; }
+    .stat-icon.danger { background: rgba(235, 51, 73, 0.2); color: #eb3349; }
+    .stat-icon.warning { background: rgba(255, 210, 0, 0.2); color: #ffd200; }
+    
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 800;
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    
+    .stat-label {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        margin-top: 0.25rem;
+    }
+    
+    /* Filters */
+    .filters-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .filter-group {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    
+    .filter-btn {
+        background: transparent;
+        border: 2px solid var(--card-border);
+        color: var(--text-secondary);
+        padding: 0.5rem 1.25rem;
+        border-radius: 50px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .filter-btn:hover {
+        border-color: rgba(102, 126, 234, 0.5);
+        color: var(--text-primary);
+    }
+    
+    .filter-btn.active {
+        background: var(--primary-gradient);
+        border-color: transparent;
+        color: white;
+    }
+    
+    .search-input {
+        background: rgba(255, 255, 255, 0.05);
+        border: 2px solid var(--card-border);
+        border-radius: 50px;
+        padding: 0.5rem 1.25rem;
+        color: var(--text-primary);
+        min-width: 250px;
+    }
+    
+    .search-input:focus {
+        outline: none;
+        border-color: #667eea;
+        background: rgba(255, 255, 255, 0.08);
+    }
+    
+    .search-input::placeholder {
+        color: var(--text-muted);
+    }
+    
+    /* History Table */
+    .history-table-container {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 20px;
+        overflow: hidden;
+    }
+    
+    .history-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .history-table th {
+        background: rgba(0, 0, 0, 0.3);
+        padding: 1rem 1.5rem;
+        text-align: left;
+        font-weight: 600;
+        color: var(--text-secondary);
+        border-bottom: 1px solid var(--card-border);
+    }
+    
+    .history-table td {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        vertical-align: middle;
+    }
+    
+    .history-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .history-table tr:hover td {
+        background: rgba(102, 126, 234, 0.05);
+    }
+    
+    /* File Info Cell */
+    .file-cell {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .file-thumb {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        object-fit: cover;
+        background: rgba(0, 0, 0, 0.3);
+    }
+    
+    .file-thumb-placeholder {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        background: rgba(102, 126, 234, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #667eea;
+    }
+    
+    .file-name {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    .file-meta {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+    
+    /* Verdict Badge */
+    .verdict-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    
+    .verdict-badge.ai {
+        background: rgba(235, 51, 73, 0.2);
+        color: #eb3349;
+    }
+    
+    .verdict-badge.human {
+        background: rgba(56, 239, 125, 0.2);
+        color: #38ef7d;
+    }
+    
+    .verdict-badge.uncertain {
+        background: rgba(255, 210, 0, 0.2);
+        color: #ffd200;
+    }
+    
+    /* Confidence Cell */
+    .confidence-cell {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .confidence-bar-mini {
+        width: 60px;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+    
+    .confidence-bar-mini-fill {
+        height: 100%;
+        border-radius: 3px;
+    }
+    
+    .confidence-bar-mini-fill.high { background: #38ef7d; }
+    .confidence-bar-mini-fill.medium { background: #ffd200; }
+    .confidence-bar-mini-fill.low { background: #eb3349; }
+    
+    /* Action Buttons */
+    .action-btns {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .action-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .action-btn.view {
+        background: rgba(102, 126, 234, 0.2);
+        color: #667eea;
+    }
+    
+    .action-btn.view:hover {
+        background: rgba(102, 126, 234, 0.4);
+    }
+    
+    .action-btn.delete {
+        background: rgba(235, 51, 73, 0.2);
+        color: #eb3349;
+    }
+    
+    .action-btn.delete:hover {
+        background: rgba(235, 51, 73, 0.4);
+    }
+    
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+    }
+    
+    .empty-icon {
+        font-size: 5rem;
+        color: var(--text-muted);
+        margin-bottom: 1.5rem;
+    }
+    
+    .empty-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+    }
+    
+    .empty-text {
+        color: var(--text-secondary);
+        margin-bottom: 2rem;
+    }
+    
+    /* Pagination */
+    .pagination-container {
+        display: flex;
+        justify-content: center;
+        margin-top: 2rem;
+    }
+    
+    .pagination {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .page-link {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        color: var(--text-secondary);
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    
+    .page-link:hover {
+        background: rgba(102, 126, 234, 0.2);
+        border-color: #667eea;
+        color: var(--text-primary);
+    }
+    
+    .page-item.active .page-link {
+        background: var(--primary-gradient);
+        border-color: transparent;
+        color: white;
+    }
+    
+    .page-item.disabled .page-link {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    /* Mobile Table */
+    @media (max-width: 992px) {
+        .history-table-container {
+            overflow-x: auto;
+        }
+        
+        .history-table {
+            min-width: 800px;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .filter-group {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .search-input {
+            min-width: 100%;
+        }
+        
+        .stats-row .col-6 {
+            margin-bottom: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-container">
+    <!-- Page Header -->
+    <div class="text-center mb-5">
+        <h1 class="page-title animate__animated animate__fadeInDown">
+            <i class="bi bi-clock-history me-2"></i>Analysis History
+        </h1>
+        <p class="page-subtitle animate__animated animate__fadeInUp">
+            View all your previous AI detection analyses
+        </p>
+    </div>
+    
+    <!-- Stats Overview -->
+    <div class="row stats-row g-4 animate__animated animate__fadeIn">
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon primary">
+                    <i class="bi bi-file-earmark-check"></i>
+                </div>
+                <div class="stat-value">{{ stats.total_analyses|default:"0" }}</div>
+                <div class="stat-label">Total Analyses</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon danger">
+                    <i class="bi bi-robot"></i>
+                </div>
+                <div class="stat-value">{{ stats.ai_detected|default:"0" }}</div>
+                <div class="stat-label">AI Detected</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon success">
+                    <i class="bi bi-person-check"></i>
+                </div>
+                <div class="stat-value">{{ stats.human_detected|default:"0" }}</div>
+                <div class="stat-label">Authentic</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon warning">
+                    <i class="bi bi-question-circle"></i>
+                </div>
+                <div class="stat-value">{{ stats.uncertain|default:"0" }}</div>
+                <div class="stat-label">Uncertain</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="filters-card animate__animated animate__fadeIn">
+        <div class="filter-group">
+            <div class="d-flex gap-2 flex-wrap">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="image">
+                    <i class="bi bi-image me-1"></i>Images
+                </button>
+                <button class="filter-btn" data-filter="video">
+                    <i class="bi bi-camera-video me-1"></i>Videos
+                </button>
+                <button class="filter-btn" data-filter="ai">
+                    <i class="bi bi-robot me-1"></i>AI Generated
+                </button>
+                <button class="filter-btn" data-filter="human">
+                    <i class="bi bi-person me-1"></i>Authentic
+                </button>
+            </div>
+            <div class="ms-auto">
+                <input type="text" class="search-input" placeholder="Search by filename..." id="searchInput">
+            </div>
+        </div>
+    </div>
+    
+    <!-- History Table -->
+    <div class="history-table-container animate__animated animate__fadeInUp">
+        {% if analyses %}
+        <table class="history-table" id="historyTable">
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Type</th>
+                    <th>Verdict</th>
+                    <th>Confidence</th>
+                    <th>Analyzed</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in analyses %}
+                <tr data-type="{{ item.media_file.file_type }}" 
+                    data-verdict="{% if item.is_ai_generated %}ai{% else %}human{% endif %}"
+                    data-filename="{{ item.media_file.original_filename|lower }}">
+                    <td>
+                        <div class="file-cell">
+                            {% if item.media_file.thumbnail %}
+                            <img src="{{ item.media_file.thumbnail.url }}" alt="Thumbnail" class="file-thumb">
+                            {% else %}
+                            <div class="file-thumb-placeholder">
+                                <i class="bi bi-{% if item.media_file.file_type == 'image' %}image{% else %}camera-video{% endif %}"></i>
+                            </div>
+                            {% endif %}
+                            <div>
+                                <div class="file-name" title="{{ item.media_file.original_filename }}">
+                                    {{ item.media_file.original_filename }}
+                                </div>
+                                <div class="file-meta">
+                                    {{ item.media_file.get_file_size_display }}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge bg-secondary">
+                            <i class="bi bi-{% if item.media_file.file_type == 'image' %}image{% else %}camera-video{% endif %} me-1"></i>
+                            {{ item.media_file.file_type|title }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if item.is_ai_generated %}
+                        <span class="verdict-badge ai">
+                            <i class="bi bi-robot"></i>AI Generated
+                        </span>
+                        {% elif item.verdict == 'uncertain' %}
+                        <span class="verdict-badge uncertain">
+                            <i class="bi bi-question-circle"></i>Uncertain
+                        </span>
+                        {% else %}
+                        <span class="verdict-badge human">
+                            <i class="bi bi-person-check"></i>Authentic
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="confidence-cell">
+                            <div class="confidence-bar-mini">
+                                <div class="confidence-bar-mini-fill {% if item.confidence_score >= 0.7 %}high{% elif item.confidence_score >= 0.4 %}medium{% else %}low{% endif %}" 
+                                    style="width: {{ item.confidence_score|default_if_none:0|floatformat:0 }}%;">
+                            </div>
+                            <span>{{ item.confidence_score|floatformat:0 }}%</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span title="{{ item.analyzed_at }}">
+                            {{ item.analyzed_at|timesince }} ago
+                        </span>
+                    </td>
+                    <td>
+                        <div class="action-btns">
+                            <a href="{% url 'detection:results' item.media_file.id %}" 
+                               class="action-btn view" title="View Details">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <button type="button" class="action-btn delete" 
+                                    title="Delete" 
+                                    onclick="confirmDelete('{{ item.media_file.id }}', '{{ item.media_file.original_filename }}')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <!-- Empty State -->
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="bi bi-inbox"></i>
+            </div>
+            <h3 class="empty-title">No Analyses Yet</h3>
+            <p class="empty-text">
+                You haven't analyzed any files yet. Upload an image or video to get started.
+            </p>
+            <a href="{% url 'detection:upload' %}" class="btn btn-gradient">
+                <i class="bi bi-cloud-upload me-2"></i>Upload Your First File
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    
+    {% if analyses %}
+    <!-- Pagination -->
+    <nav class="pagination-container">
+        <ul class="pagination">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page=1">
+                    <i class="bi bi-chevron-double-left"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link">{{ num }}</span>
+                </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">
+                    <i class="bi bi-chevron-double-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: var(--card-bg); border: 1px solid var(--card-border);">
+            <div class="modal-header border-0">
+                <h5 class="modal-title">
+                    <i class="bi bi-exclamation-triangle text-danger me-2"></i>Confirm Delete
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="deleteFileName"></strong>?</p>
+                <p class="text-muted mb-0">This action cannot be undone. The file and all analysis data will be permanently removed.</p>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-gradient-danger" id="confirmDeleteBtn">
+                    <i class="bi bi-trash me-2"></i>Delete
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const searchInput = document.getElementById('searchInput');
+    const tableRows = document.querySelectorAll('#historyTable tbody tr');
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    let deleteFileId = null;
+    
+    // Filter functionality
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            // Update active state
+            filterBtns.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            
+            const filter = this.dataset.filter;
+            filterTable(filter, searchInput.value.toLowerCase());
+        });
+    });
+    
+    // Search functionality
+    searchInput.addEventListener('input', function() {
+        const activeFilter = document.querySelector('.filter-btn.active').dataset.filter;
+        filterTable(activeFilter, this.value.toLowerCase());
+    });
+    
+    function filterTable(filter, search) {
+        tableRows.forEach(row => {
+            const type = row.dataset.type;
+            const verdict = row.dataset.verdict;
+            const filename = row.dataset.filename;
+            
+            let showByFilter = filter === 'all' || 
+                              (filter === 'image' && type === 'image') ||
+                              (filter === 'video' && type === 'video') ||
+                              (filter === 'ai' && verdict === 'ai') ||
+                              (filter === 'human' && verdict === 'human');
+            
+            let showBySearch = !search || filename.includes(search);
+            
+            row.style.display = (showByFilter && showBySearch) ? '' : 'none';
+        });
+    }
+    
+    // Delete confirmation
+    window.confirmDelete = function(fileId, fileName) {
+        deleteFileId = fileId;
+        document.getElementById('deleteFileName').textContent = fileName;
+        deleteModal.show();
+    };
+    
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async function() {
+        if (!deleteFileId) return;
+        
+        this.disabled = true;
+        this.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Deleting...';
+        
+        try {
+            const response = await fetch(`/api/delete/${deleteFileId}/`, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showToast('File deleted successfully', 'success');
+                deleteModal.hide();
+                
+                // Remove row from table
+                const row = document.querySelector(`tr[data-id="${deleteFileId}"]`) ||
+                           document.querySelector(`button[onclick*="${deleteFileId}"]`).closest('tr');
+                if (row) {
+                    row.style.animation = 'fadeOut 0.3s ease';
+                    setTimeout(() => row.remove(), 300);
+                }
+                
+                // Reload if no more rows
+                setTimeout(() => {
+                    if (document.querySelectorAll('#historyTable tbody tr').length === 0) {
+                        location.reload();
+                    }
+                }, 500);
+            } else {
+                throw new Error(data.error || 'Delete failed');
+            }
+        } catch (error) {
+            showToast(error.message || 'Failed to delete file', 'error');
+        } finally {
+            this.disabled = false;
+            this.innerHTML = '<i class="bi bi-trash me-2"></i>Delete';
+        }
+    });
+});
+</script>
+
+<style>
+@keyframes fadeOut {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(-20px); }
+}
+</style>
+{% endblock %}

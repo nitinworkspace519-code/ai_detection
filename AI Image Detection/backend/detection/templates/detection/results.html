@@ -1,0 +1,815 @@
+{% extends 'detection/base.html' %}
+{% load static %}
+
+{% block title %}Analysis Results - AI Detection System{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Results Container */
+    .results-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    /* Verdict Card */
+    .verdict-card {
+        text-align: center;
+        padding: 3rem;
+        border-radius: 24px;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .verdict-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0.1;
+    }
+    
+    .verdict-card.ai-generated {
+        background: rgba(235, 51, 73, 0.1);
+        border: 2px solid rgba(235, 51, 73, 0.3);
+    }
+    
+    .verdict-card.ai-generated::before {
+        background: var(--danger-gradient);
+    }
+    
+    .verdict-card.human-created {
+        background: rgba(17, 153, 142, 0.1);
+        border: 2px solid rgba(17, 153, 142, 0.3);
+    }
+    
+    .verdict-card.human-created::before {
+        background: var(--success-gradient);
+    }
+    
+    .verdict-card.uncertain {
+        background: rgba(247, 151, 30, 0.1);
+        border: 2px solid rgba(247, 151, 30, 0.3);
+    }
+    
+    .verdict-card.uncertain::before {
+        background: var(--warning-gradient);
+    }
+    
+    .verdict-icon {
+        font-size: 5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .verdict-card.ai-generated .verdict-icon {
+        color: #eb3349;
+    }
+    
+    .verdict-card.human-created .verdict-icon {
+        color: #38ef7d;
+    }
+    
+    .verdict-card.uncertain .verdict-icon {
+        color: #ffd200;
+    }
+    
+    .verdict-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+    }
+    
+    .verdict-card.ai-generated .verdict-title {
+        background: var(--danger-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    
+    .verdict-card.human-created .verdict-title {
+        background: var(--success-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    
+    .verdict-card.uncertain .verdict-title {
+        background: var(--warning-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    
+    .verdict-subtitle {
+        color: var(--text-secondary);
+        font-size: 1.2rem;
+    }
+    
+    /* Confidence Meter */
+    .confidence-meter {
+        max-width: 400px;
+        margin: 2rem auto 0;
+    }
+    
+    .confidence-bar-container {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        height: 20px;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .confidence-bar {
+        height: 100%;
+        border-radius: 10px;
+        transition: width 1s ease;
+        position: relative;
+    }
+    
+    .confidence-bar.high {
+        background: var(--success-gradient);
+    }
+    
+    .confidence-bar.medium {
+        background: var(--warning-gradient);
+    }
+    
+    .confidence-bar.low {
+        background: var(--danger-gradient);
+    }
+    
+    .confidence-labels {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.5rem;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+    }
+    
+    .confidence-value {
+        font-size: 2rem;
+        font-weight: 800;
+        margin-top: 1rem;
+    }
+    
+    /* Media Preview */
+    .media-preview-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .media-preview {
+        width: 100%;
+        max-height: 400px;
+        object-fit: contain;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.3);
+    }
+    
+    .media-info {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--card-border);
+    }
+    
+    .media-info-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .media-info-label {
+        color: var(--text-muted);
+    }
+    
+    .media-info-value {
+        font-weight: 600;
+    }
+    
+    /* Analysis Scores */
+    .analysis-section {
+        margin-bottom: 2rem;
+    }
+    
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .section-title i {
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    
+    .score-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 16px;
+        padding: 1.5rem;
+        height: 100%;
+        transition: all 0.3s ease;
+    }
+    
+    .score-card:hover {
+        transform: translateY(-5px);
+        border-color: rgba(102, 126, 234, 0.3);
+    }
+    
+    .score-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    
+    .score-name {
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .score-name i {
+        color: #667eea;
+    }
+    
+    .score-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+    
+    .score-value.high { color: #eb3349; }
+    .score-value.medium { color: #ffd200; }
+    .score-value.low { color: #38ef7d; }
+    
+    .score-bar {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        height: 8px;
+        overflow: hidden;
+    }
+    
+    .score-bar-fill {
+        height: 100%;
+        border-radius: 8px;
+        transition: width 0.5s ease;
+    }
+    
+    .score-bar-fill.high { background: var(--danger-gradient); }
+    .score-bar-fill.medium { background: var(--warning-gradient); }
+    .score-bar-fill.low { background: var(--success-gradient); }
+    
+    .score-description {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        margin-top: 0.75rem;
+    }
+    
+    /* Detailed Analysis */
+    .detail-accordion {
+        margin-bottom: 2rem;
+    }
+    
+    .accordion-item {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 12px !important;
+        margin-bottom: 0.75rem;
+        overflow: hidden;
+    }
+    
+    .accordion-button {
+        background: transparent;
+        color: var(--text-primary);
+        font-weight: 600;
+        padding: 1.25rem 1.5rem;
+    }
+    
+    .accordion-button:not(.collapsed) {
+        background: rgba(102, 126, 234, 0.1);
+        color: var(--text-primary);
+    }
+    
+    .accordion-button:focus {
+        box-shadow: none;
+        border-color: var(--card-border);
+    }
+    
+    .accordion-button::after {
+        filter: brightness(0) invert(1);
+    }
+    
+    .accordion-body {
+        background: transparent;
+        color: var(--text-secondary);
+        padding: 1.5rem;
+    }
+    
+    .detail-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .detail-item:last-child {
+        border-bottom: none;
+    }
+    
+    .detail-label {
+        color: var(--text-muted);
+    }
+    
+    .detail-value {
+        font-weight: 600;
+        text-align: right;
+    }
+    
+    /* Recommendations */
+    .recommendations-card {
+        background: rgba(102, 126, 234, 0.1);
+        border: 1px solid rgba(102, 126, 234, 0.3);
+        border-radius: 16px;
+        padding: 1.5rem;
+    }
+    
+    .recommendation-item {
+        display: flex;
+        gap: 1rem;
+        padding: 1rem 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .recommendation-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+    
+    .recommendation-icon {
+        width: 40px;
+        height: 40px;
+        background: var(--primary-gradient);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    
+    .recommendation-text {
+        flex: 1;
+    }
+    
+    /* Action Buttons */
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 2rem;
+    }
+    
+    /* Processing Time */
+    .processing-info {
+        text-align: center;
+        color: var(--text-muted);
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--card-border);
+    }
+    
+    .processing-info i {
+        margin-right: 0.5rem;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .verdict-card {
+            padding: 2rem 1.5rem;
+        }
+        
+        .verdict-title {
+            font-size: 1.8rem;
+        }
+        
+        .verdict-icon {
+            font-size: 4rem;
+        }
+        
+        .action-buttons {
+            flex-direction: column;
+        }
+        
+        .action-buttons .btn {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="results-container">
+    <!-- Back Button -->
+    <div class="mb-4">
+        <a href="{% url 'detection:upload' %}" class="btn btn-outline-light">
+            <i class="bi bi-arrow-left me-2"></i>Back to Upload
+        </a>
+    </div>
+    
+    <!-- Verdict Card -->
+    <div class="verdict-card {{ result.verdict_class }} animate__animated animate__fadeIn">
+        <div class="verdict-icon">
+            {% if result.is_ai_generated %}
+            <i class="bi bi-robot"></i>
+            {% else %}
+            <i class="bi bi-person-check"></i>
+            {% endif %}
+        </div>
+        <h1 class="verdict-title">
+            {% if result.is_ai_generated %}
+            AI-Generated Content Detected
+            {% elif result.verdict == 'uncertain' %}
+            Analysis Inconclusive
+            {% else %}
+            Likely Authentic Content
+            {% endif %}
+        </h1>
+        <p class="verdict-subtitle">
+            {% if result.is_ai_generated %}
+            This {{ media_file.file_type }} shows strong indicators of AI generation
+            {% elif result.verdict == 'uncertain' %}
+            Unable to make a definitive determination
+            {% else %}
+            This {{ media_file.file_type }} appears to be human-created
+            {% endif %}
+        </p>
+        
+        <!-- Confidence Meter -->
+        <div class="confidence-meter">
+            <div class="confidence-bar-container">
+                <div class="confidence-bar {% if result.confidence_score >= 0.7 %}high{% elif result.confidence_score >= 0.4 %}medium{% else %}low{% endif %}" 
+                     style="width: {{ result.confidence_score|floatformat:0 }}%"></div>
+            </div>
+            <div class="confidence-labels">
+                <span>0%</span>
+                <span>Confidence Level</span>
+                <span>100%</span>
+            </div>
+            <div class="confidence-value text-gradient">
+                {{ result.confidence_score|floatformat:1 }}%
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Media Preview Column -->
+        <div class="col-lg-5 mb-4">
+            <div class="media-preview-card animate__animated animate__fadeInLeft">
+                <h5 class="mb-3">
+                    <i class="bi bi-{% if media_file.file_type == 'image' %}image{% else %}camera-video{% endif %} me-2 text-gradient"></i>
+                    Analyzed {{ media_file.file_type|title }}
+                </h5>
+                
+                {% if media_file.file_type == 'image' %}
+                <img src="{{ media_file.original_file.url }}" alt="Analyzed image" class="media-preview">
+                {% else %}
+                <video src="{{ media_file.original_file.url }}" controls class="media-preview"></video>
+                {% endif %}
+                
+                <div class="media-info">
+                    <div class="media-info-item">
+                        <span class="media-info-label">File Name</span>
+                        <span class="media-info-value">{{ media_file.original_filename }}</span>
+                    </div>
+                    <div class="media-info-item">
+                        <span class="media-info-label">File Type</span>
+                        <span class="media-info-value">{{ media_file.file_type|title }}</span>
+                    </div>
+                    <div class="media-info-item">
+                        <span class="media-info-label">File Size</span>
+                        <span class="media-info-value">{{ media_file.get_file_size_display }}</span>
+                    </div>
+                    {% if media_file.width and media_file.height %}
+                    <div class="media-info-item">
+                        <span class="media-info-label">Dimensions</span>
+                        <span class="media-info-value">{{ media_file.width }} × {{ media_file.height }}</span>
+                    </div>
+                    {% endif %}
+                    {% if media_file.duration %}
+                    <div class="media-info-item">
+                        <span class="media-info-label">Duration</span>
+                        <span class="media-info-value">{{ media_file.duration|floatformat:1 }}s</span>
+                    </div>
+                    {% endif %}
+                    <div class="media-info-item">
+                        <span class="media-info-label">Uploaded</span>
+                        <span class="media-info-value">{{ media_file.uploaded_at|date:"M d, Y H:i" }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Analysis Results Column -->
+        <div class="col-lg-7">
+            <!-- Analysis Scores -->
+            <div class="analysis-section animate__animated animate__fadeInRight">
+                <h4 class="section-title">
+                    <i class="bi bi-bar-chart-fill"></i>
+                    Analysis Breakdown
+                </h4>
+                
+                <div class="row g-3">
+                    <!-- Deep Learning Score -->
+                    <div class="col-md-6">
+                        <div class="score-card">
+                            <div class="score-header">
+                                <span class="score-name">
+                                    <i class="bi bi-cpu"></i>
+                                    Deep Learning
+                                </span>
+                                <span class="score-value {% if result.deep_learning_score >= 0.6 %}high{% elif result.deep_learning_score >= 0.4 %}medium{% else %}low{% endif %}">
+                                    {{ result.deep_learning_score|floatformat:0 }}%
+                                </span>
+                            </div>
+                            <div class="score-bar">
+                                <div class="score-bar-fill {% if result.deep_learning_score >= 0.6 %}high{% elif result.deep_learning_score >= 0.4 %}medium{% else %}low{% endif %}" 
+                                     style="width: {{ result.deep_learning_score }}%"></div>
+                            </div>
+                            <p class="score-description">Neural network pattern analysis</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Forensic Score -->
+                    <div class="col-md-6">
+                        <div class="score-card">
+                            <div class="score-header">
+                                <span class="score-name">
+                                    <i class="bi bi-fingerprint"></i>
+                                    Forensic Analysis
+                                </span>
+                                <span class="score-value {% if result.forensic_score >= 0.6 %}high{% elif result.forensic_score >= 0.4 %}medium{% else %}low{% endif %}">
+                                    {{ result.forensic_score|floatformat:0 }}%
+                                </span>
+                            </div>
+                            <div class="score-bar">
+                                <div class="score-bar-fill {% if result.forensic_score >= 0.6 %}high{% elif result.forensic_score >= 0.4 %}medium{% else %}low{% endif %}" 
+                                     style="width: {{ result.forensic_score }}%"></div>
+                            </div>
+                            <p class="score-description">ELA, noise, and artifact detection</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Frequency Score -->
+                    <div class="col-md-6">
+                        <div class="score-card">
+                            <div class="score-header">
+                                <span class="score-name">
+                                    <i class="bi bi-soundwave"></i>
+                                    Frequency Analysis
+                                </span>
+                                <span class="score-value {% if result.frequency_score >= 0.6 %}high{% elif result.frequency_score >= 0.4 %}medium{% else %}low{% endif %}">
+                                    {{ result.frequency_score|floatformat:0 }}%
+                                </span>
+                            </div>
+                            <div class="score-bar">
+                                <div class="score-bar-fill {% if result.frequency_score >= 0.6 %}high{% elif result.frequency_score >= 0.4 %}medium{% else %}low{% endif %}" 
+                                     style="width: {{ result.frequency_score }}%"></div>
+                            </div>
+                            <p class="score-description">FFT and DCT spectrum analysis</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Noise Score -->
+                    <div class="col-md-6">
+                        <div class="score-card">
+                            <div class="score-header">
+                                <span class="score-name">
+                                    <i class="bi bi-grid-3x3"></i>
+                                    Noise Pattern
+                                </span>
+                                <span class="score-value {% if result.noise_score >= 0.6 %}high{% elif result.noise_score >= 0.4 %}medium{% else %}low{% endif %}">
+                                    {{ result.noise_score|floatformat:0 }}%
+                                </span>
+                            </div>
+                            <div class="score-bar">
+                                <div class="score-bar-fill {% if result.noise_score >= 0.6 %}high{% elif result.noise_score >= 0.4 %}medium{% else %}low{% endif %}" 
+                                     style="width: {{ result.noise_score }}%"></div>
+                            </div>
+                            <p class="score-description">Noise consistency and distribution</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Metadata Score -->
+                    <div class="col-md-6">
+                        <div class="score-card">
+                            <div class="score-header">
+                                <span class="score-name">
+                                    <i class="bi bi-file-earmark-text"></i>
+                                    Metadata
+                                </span>
+                                <span class="score-value {% if result.metadata_score >= 0.6 %}high{% elif result.metadata_score >= 0.4 %}medium{% else %}low{% endif %}">
+                                    {{ result.metadata_score|floatformat:0 }}%
+                                </span>
+                            </div>
+                            <div class="score-bar">
+                                <div class="score-bar-fill {% if result.metadata_score >= 0.6 %}high{% elif result.metadata_score >= 0.4 %}medium{% else %}low{% endif %}" 
+                                     style="width: {{ result.metadata_score }}%"></div>
+                            </div>
+                            <p class="score-description">EXIF and file metadata analysis</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Detailed Analysis Accordion -->
+            <div class="analysis-section animate__animated animate__fadeInRight" style="animation-delay: 0.2s">
+                <h4 class="section-title">
+                    <i class="bi bi-list-check"></i>
+                    Detailed Findings
+                </h4>
+                
+                <div class="accordion detail-accordion" id="detailAccordion">
+                    <!-- Forensic Details -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#forensicDetails">
+                                <i class="bi bi-search me-2"></i>Forensic Analysis Details
+                            </button>
+                        </h2>
+                        <div id="forensicDetails" class="accordion-collapse collapse show" 
+                             data-bs-parent="#detailAccordion">
+                            <div class="accordion-body">
+                                {% for key, value in result.forensic_analysis.items %}
+                                <div class="detail-item">
+                                    <span class="detail-label">{{ key|title }}</span>
+                                    <span class="detail-value">
+                                        {% if value == True %}
+                                        <i class="bi bi-check-circle text-success"></i> Yes
+                                        {% elif value == False %}
+                                        <i class="bi bi-x-circle text-danger"></i> No
+                                        {% else %}
+                                        {{ value }}
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                {% empty %}
+                                <p class="text-muted">No detailed forensic data available</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Deep Learning Details -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#dlDetails">
+                                <i class="bi bi-diagram-3 me-2"></i>Deep Learning Analysis
+                            </button>
+                        </h2>
+                        <div id="dlDetails" class="accordion-collapse collapse" 
+                             data-bs-parent="#detailAccordion">
+                            <div class="accordion-body">
+                                {% for key, value in result.deep_learning_analysis.items %}
+                                <div class="detail-item">
+                                    <span class="detail-label">{{ key|title }}</span>
+                                    <span class="detail-value">{{ value }}</span>
+                                </div>
+                                {% empty %}
+                                <p class="text-muted">No detailed deep learning data available</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Metadata Details -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#metadataDetails">
+                                <i class="bi bi-info-circle me-2"></i>Metadata Analysis
+                            </button>
+                        </h2>
+                        <div id="metadataDetails" class="accordion-collapse collapse" 
+                             data-bs-parent="#detailAccordion">
+                            <div class="accordion-body">
+                                {% for key, value in result.metadata_analysis.items %}
+                                <div class="detail-item">
+                                    <span class="detail-label">{{ key|title }}</span>
+                                    <span class="detail-value">
+                                        {% if value == True %}
+                                        <i class="bi bi-check-circle text-success"></i> Yes
+                                        {% elif value == False %}
+                                        <i class="bi bi-x-circle text-danger"></i> No
+                                        {% elif value == None %}
+                                        <span class="text-muted">N/A</span>
+                                        {% else %}
+                                        {{ value }}
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                {% empty %}
+                                <p class="text-muted">No metadata available</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recommendations -->
+            <div class="recommendations-card animate__animated animate__fadeInRight" style="animation-delay: 0.4s">
+                <h5 class="mb-3">
+                    <i class="bi bi-lightbulb me-2 text-gradient"></i>Recommendations
+                </h5>
+                
+                {% if result.is_ai_generated %}
+                <div class="recommendation-item">
+                    <div class="recommendation-icon">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                    <div class="recommendation-text">
+                        <strong>Verification Required</strong>
+                        <p class="mb-0 text-muted">This content shows strong indicators of AI generation. Verify the source before using or sharing.</p>
+                    </div>
+                </div>
+                <div class="recommendation-item">
+                    <div class="recommendation-icon">
+                        <i class="bi bi-shield-check"></i>
+                    </div>
+                    <div class="recommendation-text">
+                        <strong>Source Attribution</strong>
+                        <p class="mb-0 text-muted">If this is AI-generated content, ensure proper disclosure when sharing publicly.</p>
+                    </div>
+                </div>
+                {% else %}
+                <div class="recommendation-item">
+                    <div class="recommendation-icon">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                    <div class="recommendation-text">
+                        <strong>Appears Authentic</strong>
+                        <p class="mb-0 text-muted">Analysis suggests this content is likely human-created, but always verify important content from multiple sources.</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Action Buttons -->
+    <div class="action-buttons animate__animated animate__fadeInUp">
+        <a href="{% url 'detection:upload' %}" class="btn btn-gradient">
+            <i class="bi bi-plus-circle me-2"></i>Analyze Another File
+        </a>
+        <button type="button" class="btn btn-outline-light" onclick="window.print()">
+            <i class="bi bi-printer me-2"></i>Print Report
+        </button>
+        <a href="{% url 'detection:history' %}" class="btn btn-outline-light">
+            <i class="bi bi-clock-history me-2"></i>View History
+        </a>
+    </div>
+    
+    <!-- Processing Info -->
+    <div class="processing-info animate__animated animate__fadeIn">
+        <i class="bi bi-clock"></i>
+        Analysis completed in {{ result.processing_time|floatformat:2 }} seconds
+        <span class="mx-2">•</span>
+        <i class="bi bi-calendar3"></i>
+        {{ result.analyzed_at|date:"F d, Y at H:i" }}
+        <span class="mx-2">•</span>
+        <i class="bi bi-gear"></i>
+        Model v{{ result.model_version }}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Animate score bars on load
+    setTimeout(() => {
+        document.querySelectorAll('.score-bar-fill').forEach(bar => {
+            bar.style.transition = 'width 1s ease';
+        });
+        
+        document.querySelectorAll('.confidence-bar').forEach(bar => {
+            bar.style.transition = 'width 1.5s ease';
+        });
+    }, 500);
+});
+</script>
+{% endblock %}

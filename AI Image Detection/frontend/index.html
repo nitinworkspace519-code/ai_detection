@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image/Video Detection</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <h1>AI Image/Video Detection</h1>
+</header>
+
+<div class="options-container">
+    <div class="option selected">
+        <input type="radio" id="imageOption" name="mediaType" value="image" checked>
+        <label for="imageOption">Image</label>
+    </div>
+    <div class="option">
+        <input type="radio" id="videoOption" name="mediaType" value="video">
+        <label for="videoOption">Video</label>
+    </div>
+</div>
+
+<div class="drop-container" id="dropZone">
+    <div class="drop-icon">↓</div>
+    <div class="drop-text">
+        <h2>Drag & Drop Your File Here</h2>
+        <p>or click the button below to browse files from your device</p>
+        <button class="browse-btn" id="browseBtn">Browse Files</button>
+    </div>
+    <input type="file" id="fileInput" class="hidden-input" accept="image/*,video/*">
+    <div class="file-info" id="fileInfo"></div>
+</div>
+
+<div class="submit-container">
+    <button class="detect-btn">Detect</button>
+</div>
+
+<footer>
+    copyright by Nitin Kashyap
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #1a2a6c, #2c3e50);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+}
+
+header {
+    text-align: center;
+    padding: 30px 0;
+    width: 100%;
+    margin-bottom: 30px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+header h1 {
+    font-size: 2.8rem;
+    background: linear-gradient(to right, #ff8a00, #da1b60, #6a11cb);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.options-container {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 12px 25px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.option.selected {
+    background: rgba(106, 17, 203, 0.3);
+    border: 2px solid #6a11cb;
+}
+
+.drop-container {
+    width: 100%;
+    max-width: 800px;
+    min-height: 350px;
+    border: 3px dashed rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.2);
+    margin-bottom: 40px;
+}
+
+.drop-container.drag-over {
+    background: rgba(106, 17, 203, 0.25);
+    border-color: #6a11cb;
+}
+
+.drop-icon {
+    font-size: 5rem;
+    margin-bottom: 20px;
+}
+
+.drop-text h2 {
+    font-size: 2.2rem;
+    margin-bottom: 15px;
+}
+
+.drop-text p {
+    font-size: 1.2rem;
+    margin-bottom: 25px;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.browse-btn {
+    background: linear-gradient(to right, #6a11cb, #2575fc);
+    border: none;
+    padding: 14px 45px;
+    border-radius: 50px;
+    color: #fff;
+    cursor: pointer;
+}
+
+.hidden-input {
+    display: none;
+}
+
+.file-info {
+    margin-top: 20px;
+    font-size: 1.1rem;
+    color: #4caf50;
+}
+
+.detect-btn {
+    background: linear-gradient(to right, #00c853, #00e676);
+    border: none;
+    padding: 16px 60px;
+    font-size: 1.4rem;
+    border-radius: 50px;
+    cursor: pointer;
+    color: #fff;
+}
+
+footer {
+    margin-top: auto;
+    padding: 25px;
+    color: rgba(255, 255, 255, 0.6);
+}
